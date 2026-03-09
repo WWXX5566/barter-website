@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>以物换物 - 闲置物品交换平台</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">
+                <span class="logo-icon">🔄</span>
+                <span class="logo-text">以物换物</span>
+            </div>
+            <div class="nav-menu">
+                <a href="#home" class="nav-link active">首页</a>
+                <a href="#browse" class="nav-link">浏览物品</a>
+                <a href="#post" class="nav-link">发布物品</a>
+                <a href="#my-items" class="nav-link">我的物品</a>
+            </div>
+            <div class="user-info">
+                <span class="user-points">
+                    <span class="points-icon">💎</span>
+                    <span id="user-points">0</span> 积分
+                </span>
+                <button class="btn btn-outline" id="login-btn">登录</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 首页横幅 -->
+    <section id="home" class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1>让闲置物品发挥价值</h1>
+                <p>发布你的闲置物品，用积分交换你需要的宝贝</p>
+                <div class="hero-buttons">
+                    <a href="#post" class="btn btn-primary btn-large">发布物品</a>
+                    <a href="#browse" class="btn btn-secondary btn-large">浏览交换</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 统计数据 -->
+    <section class="stats">
+        <div class="container">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-number" id="total-items">0</div>
+                    <div class="stat-label">在线物品</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="total-users">0</div>
+                    <div class="stat-label">活跃用户</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="total-exchanges">0</div>
+                    <div class="stat-label">成功交换</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 浏览物品 -->
+    <section id="browse" class="browse-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>浏览物品</h2>
+                <div class="filter-bar">
+                    <select class="filter-select" id="category-filter">
+                        <option value="all">所有分类</option>
+                        <option value="electronics">电子产品</option>
+                        <option value="books">书籍</option>
+                        <option value="clothing">服装</option>
+                        <option value="home">家居用品</option>
+                        <option value="sports">运动户外</option>
+                        <option value="toys">玩具</option>
+                        <option value="other">其他</option>
+                    </select>
+                    <select class="filter-select" id="points-filter">
+                        <option value="all">所有积分</option>
+                        <option value="0-50">0-50积分</option>
+                        <option value="50-100">50-100积分</option>
+                        <option value="100-200">100-200积分</option>
+                        <option value="200+">200+积分</option>
+                    </select>
+                    <input type="text" class="search-input" id="search-input" placeholder="搜索物品...">
+                </div>
+            </div>
+            <div class="items-grid" id="items-grid">
+                <!-- 物品卡片将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </section>
+
+    <!-- 发布物品 -->
+    <section id="post" class="post-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>发布物品</h2>
+                <p>分享你的闲置物品，获得积分</p>
+            </div>
+            <div class="post-form-container">
+                <form id="post-form" class="post-form">
+                    <div class="form-group">
+                        <label for="item-title">物品名称 *</label>
+                        <input type="text" id="item-title" class="form-input" required placeholder="请输入物品名称">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="item-category">分类 *</label>
+                        <select id="item-category" class="form-input" required>
+                            <option value="">请选择分类</option>
+                            <option value="electronics">电子产品</option>
+                            <option value="books">书籍</option>
+                            <option value="clothing">服装</option>
+                            <option value="home">家居用品</option>
+                            <option value="sports">运动户外</option>
+                            <option value="toys">玩具</option>
+                            <option value="other">其他</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="item-description">物品描述 *</label>
+                        <textarea id="item-description" class="form-input form-textarea" required placeholder="请详细描述物品的状况、使用时间等信息"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="item-points">所需积分 *</label>
+                        <input type="number" id="item-points" class="form-input" required min="0" max="1000" placeholder="请输入所需积分（0-1000）">
+                        <small class="form-hint">根据物品价值设置积分，建议范围：0-1000</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="item-condition">物品状况 *</label>
+                        <select id="item-condition" class="form-input" required>
+                            <option value="">请选择状况</option>
+                            <option value="new">全新</option>
+                            <option value="like-new">九成新</option>
+                            <option value="good">八成新</option>
+                            <option value="fair">七成新</option>
+                            <option value="used">一般</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="item-image">物品图片</label>
+                        <div class="image-upload">
+                            <input type="file" id="item-image" accept="image/*" class="file-input">
+                            <div class="upload-placeholder" id="upload-placeholder">
+                                <span class="upload-icon">📷</span>
+                                <span class="upload-text">点击或拖拽上传图片</span>
+                            </div>
+                            <div class="image-preview" id="image-preview"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="item-location">所在地区</label>
+                        <input type="text" id="item-location" class="form-input" placeholder="请输入您所在的城市">
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-large">发布物品</button>
+                        <button type="reset" class="btn btn-outline">重置</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- 我的物品 -->
+    <section id="my-items" class="my-items-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>我的物品</h2>
+                <p>管理您发布的物品</p>
+            </div>
+            <div class="items-grid" id="my-items-grid">
+                <!-- 我的物品卡片将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </section>
+
+    <!-- 物品详情模态框 -->
+    <div id="item-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <div class="modal-body">
+                <div class="modal-image-container">
+                    <img id="modal-image" src="" alt="物品图片" class="modal-image">
+                </div>
+                <div class="modal-info">
+                    <h2 id="modal-title" class="modal-title"></h2>
+                    <div class="modal-meta">
+                        <span class="modal-category" id="modal-category"></span>
+                        <span class="modal-condition" id="modal-condition"></span>
+                        <span class="modal-location" id="modal-location"></span>
+                    </div>
+                    <div class="modal-points">
+                        <span class="points-icon">💎</span>
+                        <span id="modal-points"></span> 积分
+                    </div>
+                    <p id="modal-description" class="modal-description"></p>
+                    <div class="modal-actions">
+                        <button class="btn btn-primary" id="exchange-btn">交换</button>
+                        <button class="btn btn-outline" id="contact-btn">联系卖家</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 交换成功提示 -->
+    <div id="success-modal" class="modal">
+        <div class="modal-content modal-small">
+            <span class="modal-close">&times;</span>
+            <div class="success-content">
+                <div class="success-icon">✅</div>
+                <h3>交换成功！</h3>
+                <p>您已成功交换该物品</p>
+                <button class="btn btn-primary" onclick="closeModal('success-modal')">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>关于我们</h4>
+                    <p>以物换物是一个让闲置物品发挥价值的平台，帮助用户通过积分交换获得需要的物品。</p>
+                </div>
+                <div class="footer-section">
+                    <h4>快速链接</h4>
+                    <ul>
+                        <li><a href="#home">首页</a></li>
+                        <li><a href="#browse">浏览物品</a></li>
+                        <li><a href="#post">发布物品</a></li>
+                        <li><a href="#my-items">我的物品</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>联系我们</h4>
+                    <p>邮箱：contact@barter.com</p>
+                    <p>电话：400-123-4567</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 以物换物平台. 保留所有权利.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
