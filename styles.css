@@ -942,3 +942,70 @@ body {
 .toast.error {
     background-color: #ef4444;
 }
+
+/* 登录注册样式 */
+.auth-content {
+    padding: 30px;
+}
+
+.auth-content h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: var(--text-primary);
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.auth-link {
+    text-align: center;
+    margin-top: 20px;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.auth-link a {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.auth-link a:hover {
+    text-decoration: underline;
+}
+
+/* 已登录状态的登录按钮样式 */
+.btn.logged-in {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: 600;
+}
+
+.btn.logged-in:hover {
+    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    cursor: pointer;
+}
+
+/* 物品卡片的我的徽章 */
+.item-my-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background-color: #10B981;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    z-index: 10;
+}
+
+.item-owner {
+    font-size: 12px;
+    color: var(--text-light);
+    margin-top: 8px;
+    font-weight: 500;
+}

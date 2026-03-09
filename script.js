@@ -91,28 +91,162 @@ const categoryNames = {
     other: '其他'
 };
 
-// 状况颜色映射
-const conditionColors = {
-    new: '#10B981',
-    'like-new': '#3B82F6',
-    good: '#8B5CF6',
-    fair: '#F59E0B',
-    used: '#EF4444'
+// 用户系统
+const UserSystem = {
+    // 获取当前用户
+    getCurrentUser() {
+        const user = localStorage.getItem('barter-current-user');
+        return user ? JSON.parse(user) : null;
+    },
+    
+    // 获取所有用户
+    getAllUsers() {
+        const users = localStorage.getItem('barter-users');
+        return users ? JSON.parse(users) : [];
+    },
+    
+    // 注册新用户
+    register(username, password, email) {
+        const users = this.getAllUsers();
+        
+        // 检查用户名是否存在
+        if (users.find(u => u.username === username)) {
+            return { success: false, message: '用户名已存在' };
+        }
+        
+        // 检查邮箱是否存在
+        if (users.find(u => u.email === email)) {
+            return { success: false, message: '邮箱已被注册' };
+        }
+        
+        // 创建新用户
+        const newUser = {
+            id: Date.now(),
+            username: username,
+            password: this.hashPassword(password), // 简单哈希
+            email: email,
+            points: 100, // 初始积分
+            avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`,
+            createdAt: new Date().toISOString()
+        };
+        
+        users.push(newUser);
+        localStorage.setItem('barter-users', JSON.stringify(users));
+        
+        // 自动登录
+        const loginUser = { ...newUser };
+        delete loginUser.password;
+        localStorage.setItem('barter-current-user', JSON.stringify(loginUser));
+        
+        return { success: true, message: '注册成功', user: loginUser };
+    },
+    
+    // 用户登录
+    login(username, password) {
+        const users = this.getAllUsers();
+        const user = users.find(u => u.username === username && u.password === this.hashPassword(password));
+        
+        if (!user) {
+            return { success: false, message: '用户名或密码错误' };
+        }
+        
+        const loginUser = { ...user };
+        delete loginUser.password;
+        localStorage.setItem('barter-current-user', JSON.stringify(loginUser));
+        
+        return { success: true, message: '登录成功', user: loginUser };
+    },
+    
+    // 用户登出
+    logout() {
+        localStorage.removeItem('barter-current-user');
+        return { success: true, message: '已退出登录' };
+    },
+    
+    // 检查是否已登录
+    isLoggedIn() {
+        return this.getCurrentUser() !== null;
+    },
+    
+    // 获取用户积分
+    getUserPoints() {
+        const user = this.getCurrentUser();
+        return user ? user.points : 0;
+    },
+    
+    // 更新用户积分
+    updatePoints(points) {
+        const user = this.getCurrentUser();
+        if (!user) return false;
+        
+        const users = this.getAllUsers();
+        const userIndex = users.findIndex(u => u.id === user.id);
+        
+        if (userIndex === -1) return false;
+        
+        users[userIndex].points = points;
+        localStorage.setItem('barter-users', JSON.stringify(users));
+        
+        user.points = points;
+        localStorage.setItem('barter-current-user', JSON.stringify(user));
+        
+        return true;
+    },
+    
+    // 简单密码哈希
+    hashPassword(password) {
+        let hash = 0;
+        for (let i = 0; i < password.length; i++) {
+            const char = password.charCodeAt(i);
+            hash = ((hash << 5) - hash) + char;
+            hash = hash & hash;
+        }
+        return hash.toString(16);
+    }
 };
 
 // 初始化
 document.addEventListener('DOMContentLoaded', function() {
     initData();
+    initUsers();
     renderItems();
     updateStats();
     initEventListeners();
-    initUserPoints();
+    updateUserUI();
     
     // 动画效果
     animateCounter('total-items', getItems().length);
-    animateCounter('total-users', 128);
+    animateCounter('total-users', UserSystem.getAllUsers().length);
     animateCounter('total-exchanges', 45);
 });
+
+// 初始化用户数据
+function initUsers() {
+    if (!localStorage.getItem('barter-users')) {
+        // 添加一些示例用户
+        const sampleUsers = [
+            {
+                id: 1,
+                username: 'user1',
+                password: UserSystem.hashPassword('123456'),
+                email: 'user1@example.com',
+                points: 150,
+                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=user1',
+                createdAt: '2024-01-01'
+            },
+            {
+                id: 2,
+                username: 'user2',
+                password: UserSystem.hashPassword('123456'),
+                email: 'user2@example.com',
+                points: 80,
+                avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=user2',
+                createdAt: '2024-01-15'
+            }
+        ];
+        localStorage.setItem('barter-users', JSON.stringify(sampleUsers));
+    }
+}
 
 // 初始化数据
 function initData() {
@@ -129,13 +263,18 @@ function getItems() {
 
 // 获取我的物品
 function getMyItems() {
-    return getItems().filter(item => item.owner === 'current-user');
+    const currentUser = UserSystem.getCurrentUser();
+    if (!currentUser) return [];
+    return getItems().filter(item => item.owner === currentUser.username);
 }
 
 // 添加物品
 function addItem(item) {
     const items = getItems();
-    items.unshift(item); // 添加到前面
+    const currentUser = UserSystem.getCurrentUser();
+    item.owner = currentUser ? currentUser.username : 'guest';
+    item.ownerId = currentUser ? currentUser.id : null;
+    items.unshift(item);
     localStorage.setItem('barter-items', JSON.stringify(items));
 }
 
@@ -151,7 +290,6 @@ function initEventListeners() {
                 target.scrollIntoView({ behavior: 'smooth' });
             }
             
-            // 更新active状态
             document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
             this.classList.add('active');
         });
@@ -191,7 +329,131 @@ function initEventListeners() {
     document.getElementById('contact-btn').addEventListener('click', handleContact);
     
     // 登录按钮
-    document.getElementById('login-btn').addEventListener('click', handleLogin);
+    document.getElementById('login-btn').addEventListener('click', function() {
+        if (UserSystem.isLoggedIn()) {
+            // 已登录，显示登出选项
+            showLogoutModal();
+        } else {
+            // 未登录，显示登录模态框
+            openLoginModal();
+        }
+    });
+    
+    // 注册按钮
+    document.getElementById('register-btn').addEventListener('click', function() {
+        switchToRegister();
+    });
+    
+    // 登录表单提交
+    document.getElementById('login-form').addEventListener('submit', handleLoginSubmit);
+    
+    // 注册表单提交
+    document.getElementById('register-form').addEventListener('submit', handleRegisterSubmit);
+    
+    // 已有账号登录链接
+    document.getElementById('login-link').addEventListener('click', function() {
+        switchToLogin();
+    });
+}
+
+// 更新用户界面
+function updateUserUI() {
+    const user = UserSystem.getCurrentUser();
+    const loginBtn = document.getElementById('login-btn');
+    const userPointsEl = document.getElementById('user-points');
+    
+    if (user) {
+        loginBtn.textContent = user.username;
+        loginBtn.classList.add('logged-in');
+        userPointsEl.textContent = user.points;
+    } else {
+        loginBtn.textContent = '登录';
+        loginBtn.classList.remove('logged-in');
+        userPointsEl.textContent = '0';
+    }
+}
+
+// 打开登录模态框
+function openLoginModal() {
+    document.getElementById('auth-modal').classList.add('active');
+    switchToLogin();
+    document.body.style.overflow = 'hidden';
+}
+
+// 切换到登录表单
+function switchToLogin() {
+    document.getElementById('login-form').style.display = 'block';
+    document.getElementById('register-form').style.display = 'none';
+    document.getElementById('modal-title').textContent = '用户登录';
+}
+
+// 切换到注册表单
+function switchToRegister() {
+    document.getElementById('login-form').style.display = 'none';
+    document.getElementById('register-form').style.display = 'block';
+    document.getElementById('modal-title').textContent = '用户注册';
+}
+
+// 处理登录提交
+function handleLoginSubmit(e) {
+    e.preventDefault();
+    
+    const username = document.getElementById('login-username').value;
+    const password = document.getElementById('login-password').value;
+    
+    const result = UserSystem.login(username, password);
+    
+    if (result.success) {
+        closeAllModals();
+        updateUserUI();
+        renderItems();
+        showToast(`欢迎回来，${result.user.username}！`, 'success');
+    } else {
+        showToast(result.message, 'error');
+    }
+}
+
+// 处理注册提交
+function handleRegisterSubmit(e) {
+    e.preventDefault();
+    
+    const username = document.getElementById('register-username').value;
+    const email = document.getElementById('register-email').value;
+    const password = document.getElementById('register-password').value;
+    const confirmPassword = document.getElementById('register-confirm-password').value;
+    
+    // 验证密码
+    if (password !== confirmPassword) {
+        showToast('两次输入的密码不一致', 'error');
+        return;
+    }
+    
+    // 验证密码长度
+    if (password.length < 6) {
+        showToast('密码长度至少6位', 'error');
+        return;
+    }
+    
+    const result = UserSystem.register(username, password, email);
+    
+    if (result.success) {
+        closeAllModals();
+        updateUserUI();
+        renderItems();
+        showToast(`注册成功！欢迎 ${result.user.username}，已获得100积分！`, 'success');
+    } else {
+        showToast(result.message, 'error');
+    }
+}
+
+// 显示登出确认
+function showLogoutModal() {
+    if (confirm('确定要退出登录吗？')) {
+        UserSystem.logout();
+        updateUserUI();
+        renderItems();
+        showToast('已退出登录', 'success');
+    }
 }
 
 // 渲染物品列表
@@ -212,7 +474,6 @@ function renderItems() {
     
     container.innerHTML = items.map(item => createItemCard(item)).join('');
     
-    // 添加点击事件
     container.querySelectorAll('.item-card').forEach((card, index) => {
         card.addEventListener('click', () => {
             openItemModal(items[index]);
@@ -244,6 +505,8 @@ function renderItems() {
 // 创建物品卡片HTML
 function createItemCard(item) {
     const categoryName = categoryNames[item.category];
+    const currentUser = UserSystem.getCurrentUser();
+    const isMyItem = currentUser && item.owner === currentUser.username;
     
     return `
         <div class="item-card">
@@ -251,6 +514,7 @@ function createItemCard(item) {
                 <img src="${item.image}" alt="${item.title}" class="item-image" onerror="this.src='https://picsum.photos/500/400?random=${item.id}'">
                 <span class="item-category-badge">${categoryName}</span>
                 <span class="item-condition-badge">${item.conditionText}</span>
+                ${isMyItem ? '<span class="item-my-badge">我的</span>' : ''}
             </div>
             <div class="item-content">
                 <h3 class="item-title">${item.title}</h3>
@@ -265,6 +529,9 @@ function createItemCard(item) {
                         ${item.location || '未知'}
                     </div>
                 </div>
+                <div class="item-owner">
+                    <span>发布者：</span>${item.owner}
+                </div>
             </div>
         </div>
     `;
@@ -277,12 +544,10 @@ function getFilteredItems() {
     const pointsFilter = document.getElementById('points-filter').value;
     const searchText = document.getElementById('search-input').value.toLowerCase();
     
-    // 分类筛选
     if (categoryFilter !== 'all') {
         items = items.filter(item => item.category === categoryFilter);
     }
     
-    // 积分筛选
     if (pointsFilter !== 'all') {
         switch (pointsFilter) {
             case '0-50':
@@ -300,7 +565,6 @@ function getFilteredItems() {
         }
     }
     
-    // 搜索筛选
     if (searchText) {
         items = items.filter(item => 
             item.title.toLowerCase().includes(searchText) ||
@@ -314,6 +578,9 @@ function getFilteredItems() {
 // 打开物品详情模态框
 function openItemModal(item) {
     const modal = document.getElementById('item-modal');
+    const currentUser = UserSystem.getCurrentUser();
+    const isMyItem = currentUser && item.owner === currentUser.username;
+    
     document.getElementById('modal-image').src = item.image;
     document.getElementById('modal-image').onerror = function() { this.src = 'https://picsum.photos/500/400?random=' + item.id; };
     document.getElementById('modal-title').textContent = item.title;
@@ -323,9 +590,15 @@ function openItemModal(item) {
     document.getElementById('modal-points').textContent = item.points;
     document.getElementById('modal-description').textContent = item.description;
     
-    // 存储当前物品ID
-    modal.dataset.itemId = item.id;
+    // 显示/隐藏交换按钮
+    const exchangeBtn = document.getElementById('exchange-btn');
+    if (isMyItem) {
+        exchangeBtn.style.display = 'none';
+    } else {
+        exchangeBtn.style.display = 'inline-flex';
+    }
     
+    modal.dataset.itemId = item.id;
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
 }
@@ -349,7 +622,6 @@ function handleImagePreview(e) {
     const file = e.target.files[0];
     if (!file) return;
     
-    // 检查文件大小
     if (file.size > 5 * 1024 * 1024) {
         showToast('图片不能超过5MB', 'error');
         return;
@@ -369,6 +641,13 @@ function handleImagePreview(e) {
 function handleSubmit(e) {
     e.preventDefault();
     
+    // 检查登录状态
+    if (!UserSystem.isLoggedIn()) {
+        showToast('请先登录后再发布物品', 'error');
+        openLoginModal();
+        return;
+    }
+    
     const title = document.getElementById('item-title').value;
     const category = document.getElementById('item-category').value;
     const description = document.getElementById('item-description').value;
@@ -376,7 +655,6 @@ function handleSubmit(e) {
     const condition = document.getElementById('item-condition').value;
     const location = document.getElementById('item-location').value;
     
-    // 获取图片
     const previewImg = document.querySelector('#image-preview img');
     const image = previewImg ? previewImg.src : 'https://picsum.photos/500/400?random=' + Date.now();
     
@@ -398,27 +676,39 @@ function handleSubmit(e) {
         points: points,
         image: image,
         location: location,
-        date: new Date().toISOString().split('T')[0],
-        owner: 'current-user'
+        date: new Date().toISOString().split('T')[0]
     };
     
     addItem(newItem);
+    
+    // 发布物品获得积分
+    const currentUser = UserSystem.getCurrentUser();
+    const newPoints = currentUser.points + 10; // 发布物品奖励10积分
+    UserSystem.updatePoints(newPoints);
+    updateUserUI();
+    
     renderItems();
     updateStats();
-    showToast('发布成功！', 'success');
+    showToast('发布成功！获得10积分奖励！', 'success');
     
-    // 重置表单
     document.getElementById('post-form').reset();
     document.getElementById('image-preview').innerHTML = '';
     document.getElementById('image-preview').classList.remove('active');
     document.getElementById('upload-placeholder').style.display = 'flex';
     
-    // 滚动到浏览区域
     document.getElementById('browse').scrollIntoView({ behavior: 'smooth' });
 }
 
 // 处理交换
 function handleExchange() {
+    // 检查登录状态
+    if (!UserSystem.isLoggedIn()) {
+        showToast('请先登录后再交换物品', 'error');
+        closeAllModals();
+        openLoginModal();
+        return;
+    }
+    
     const modal = document.getElementById('item-modal');
     const itemId = parseInt(modal.dataset.itemId);
     const items = getItems();
@@ -426,16 +716,25 @@ function handleExchange() {
     
     if (!item) return;
     
+    const currentUser = UserSystem.getCurrentUser();
+    
+    // 检查是否是自己的物品
+    if (item.owner === currentUser.username) {
+        showToast('不能交换自己的物品', 'error');
+        return;
+    }
+    
     // 检查积分
-    const userPoints = getUserPoints();
+    const userPoints = UserSystem.getUserPoints();
     if (userPoints < item.points) {
         showToast('积分不足，请先发布物品获得积分！', 'error');
         return;
     }
     
     // 扣除积分
-    subtractUserPoints(item.points);
-    updateUserPoints();
+    const newPoints = userPoints - item.points;
+    UserSystem.updatePoints(newPoints);
+    updateUserPointsDisplay();
     
     // 从列表中移除
     const updatedItems = items.filter(i => i.id !== itemId);
@@ -448,45 +747,57 @@ function handleExchange() {
     showToast(`成功兑换物品：${item.title}`, 'success');
 }
 
+// 更新积分显示
+function updateUserPointsDisplay() {
+    const user = UserSystem.getCurrentUser();
+    if (user) {
+        document.getElementById('user-points').textContent = user.points;
+    }
+}
+
 // 处理联系卖家
 function handleContact() {
-    const modal = document.getElementById('item-modal');
-    const itemId = modal.dataset.itemId;
-    
-    showToast('已复制卖家联系方式到剪贴板！', 'success');
-}
-
-// 处理登录
-function handleLogin() {
-    showToast('登录功能开发中...', 'success');
-}
-
-// 用户积分相关
-function initUserPoints() {
-    if (!localStorage.getItem('user-points')) {
-        localStorage.setItem('user-points', '100'); // 初始积分100
+    // 检查登录状态
+    if (!UserSystem.isLoggedIn()) {
+        showToast('请先登录后联系卖家', 'error');
+        closeAllModals();
+        openLoginModal();
+        return;
     }
-    updateUserPoints();
+    
+    const modal = document.getElementById('item-modal');
+    const itemId = parseInt(modal.dataset.itemId);
+    const items = getItems();
+    const item = items.find(i => i.id === itemId);
+    
+    if (item) {
+        showToast(`已联系卖家 ${item.owner}，等待对方回复...`, 'success');
+    }
+}
+
+// 用户积分相关（兼容旧代码）
+function initUserPoints() {
+    // 现在由UserSystem管理
 }
 
 function getUserPoints() {
-    const points = localStorage.getItem('user-points');
-    return points ? parseInt(points) : 100;
+    return UserSystem.getUserPoints();
 }
 
 function updateUserPoints() {
-    document.getElementById('user-points').textContent = getUserPoints();
+    updateUserPointsDisplay();
 }
 
 function subtractUserPoints(points) {
     const current = getUserPoints();
-    localStorage.setItem('user-points', (current - points).toString());
+    UserSystem.updatePoints(current - points);
 }
 
 // 更新统计数据
 function updateStats() {
     const items = getItems();
     document.getElementById('total-items').textContent = items.length;
+    document.getElementById('total-users').textContent = UserSystem.getAllUsers().length;
 }
 
 // 显示Toast
@@ -528,4 +839,5 @@ function animateCounter(elementId, target) {
 window.addEventListener('storage', function() {
     renderItems();
     updateStats();
+    updateUserUI();
 });
